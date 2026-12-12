@@ -295,7 +295,7 @@ In short, the four answers are these. (1) The bill is about \$0.19 per user a mo
 
 Above about 300 users the bill is nearly a straight line, about \$0.186 per user a month (\$1,669 for 9,000 users), so the owner's bill grows in proportion to the number of users as long as galleries keep a fixed size. The free allowances are used up early (at 9, 14 and 14 users for writes, reads and deletes in a one-hour gallery); with a few users the bill is \$6 to \$7, nearly all fixed.
 
-The largest part of the bill is Firestore reads, writes and deletes, 81\% at both 900 and 9,000 users. At 900 users the rest is backups and recovery 5\%, function compute 5\%, hosting 4\%, development use 2\% and translation 1\%, so the translation and review checks by Claude are under 2\% (about 3\% if the developers' own Claude use is counted), and are not what the owner should worry about.
+The largest part of the bill is Firestore reads, writes and deletes, 81\% at both 900 and 9,000 users. At 900 users the rest is backups and recovery 6\%, function compute 5\%, hosting 4\%, development use 2\% and translation 1\%, so the translation and review checks by Claude are under 2\% (about 3\% if the developers' own Claude use is counted), and are not what the owner should worry about.
 
 \begin{table}[!tb]
 \centering
@@ -387,7 +387,7 @@ We found that the bill is nearly linear in the number of users, about \$0.19 per
 We thank Prof.\ Amy Ko for answering our questions about Wordplay, and our instructor Prof.\ Billey for guidance and suggestions.
 
 \section*{AI statement}
-Claude was used to read the Wordplay source code and summarize what each server function does and how it costs money. It also provided the scaffolding for the monte carlo simulation. 
+Claude was used to read the Wordplay source code and summarize what each server function does and how it costs money. It also provided the scaffolding for the monte carlo simulation, and wrote the README for the code repository. 
 \begin{thebibliography}{99}
 
 \bibitem{ko2026justice}

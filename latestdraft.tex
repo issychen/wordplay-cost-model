@@ -238,7 +238,7 @@ Algorithm~\ref{alg:mc} draws $m$ random months and averages their bills, and the
 \end{algorithmic}
 \end{algorithm}
 
-We use $m=300$ months for up to 3,000 users and $m=150$ for larger sizes, where one month is more expensive to draw. \emph{Example.} For 900 users in galleries of 30, the baseline is \$165.46 and the simulation gives \$164.75 with a 95\% interval of $\pm\$0.47$.
+We use $m=300$ months. \emph{Example.} For 900 users in galleries of 30, the baseline is \$165.41 and the simulation gives \$164.61 with a 95\% interval of $\pm\$0.47$.
 
 \subsection{Step 3 (the daily cap)}
 
@@ -246,7 +246,7 @@ For a fixed set of draws a larger $q$ can only increase usage, and every term of
 
 To find the largest $q$ with $\bar C(q)\le B$ we bisect $\{0,\dots,40\}$ with the same seed for every call, keeping $lo$ with $\bar C(lo)\le B$ and $hi$ with $\bar C(hi)>B$ and halving until $hi-lo=1$, which is the bisection method~\cite{burden2011} and takes at most $\lceil\log_2 41\rceil=6$ steps. If $\bar C(40)\le B$ the answer is 40, and if $\bar C(0)>B$ there is none.
 
-\emph{Example.} For 900 users in galleries of 30 the expected bill is \$162.49 at $q=0$ and \$164.75 at $q=5$ (Section~\ref{sec:results}). For $B=\$164.70$ bisection compares $q=20$, $10$, $5$, $2$, $3$ and returns $q=2$, the largest cap with $\bar C(q)\le B$. The cap hardly matters for the \emph{expected} bill, but it does for the worst case: one account that translates the maximum every day adds at most $30\,q\,(C_{\text{chunk}}+\$1.2\times10^{-6})$ a month, \$0.087 at $q=5$. To keep the worst case for $N$ accounts within an extra amount $X$ of the budget, the cap must satisfy
+\emph{Example.} For 900 users in galleries of 30 the expected bill is \$162.35 at $q=0$ and \$164.61 at $q=5$ (Section~\ref{sec:results}). For $B=\$164.50$ bisection compares $q=20$, $10$, $5$, $2$, $3$ and returns $q=2$, the largest cap with $\bar C(q)\le B$. The cap hardly matters for the \emph{expected} bill, but it does for the worst case: one account that translates the maximum every day adds at most $30\,q\,(C_{\text{chunk}}+\$1.2\times10^{-6})$ a month, \$0.087 at $q=5$. To keep the worst case for $N$ accounts within an extra amount $X$ of the budget, the cap must satisfy
 \[
 q\le\frac{X}{30\,N\,(C_{\text{chunk}}+1.2\times10^{-6})} .
 \] 
@@ -258,11 +258,11 @@ For each input in turn we replace its value $\theta$ by $0.8\theta$ and $1.2\the
 
 \section{Results}\label{sec:results}
 
-All numbers are dollars per month, from the Python model. ``Baseline'' is the deterministic month of Section~\ref{sec:solve}; ``simulated'' is the Monte Carlo mean.
+All numbers are dollars per month, printed by our Python program \texttt{monte\_carlo.py}, which implements Sections~\ref{sec:model} and~\ref{sec:solve} with random seed 1. When $N$ is not a multiple of $n$, the $N$ users are split into $\lfloor N/n\rfloor$ galleries whose sizes differ by at most one. ``Baseline'' is the deterministic month of Section~\ref{sec:solve}; ``simulated'' is the Monte Carlo mean.
 
 \subsection{What the model gives}
 
-\textbf{Question 1.} Table~\ref{tab:bill} gives the baseline bill for galleries of size $n=10$, $30$ and $100$, and for everyone in one gallery. With 900 users in galleries of 30, the simulated mean is \$164.75 ($\pm0.47$; 10th to 90th percentile \$159.75 to \$170.12) against a baseline of \$165.46. Above about 300 users the bill is nearly a straight line, about \$0.186 per user a month. So the owner's bill grows in proportion to the number of users as long as galleries keep a fixed size. The free allowances are used up early (at 9, 14 and 14 users for writes, reads and deletes in a one-hour gallery); with a few users the bill is \$6 to \$7, nearly all fixed. Firestore reads, writes and deletes are the largest part, 81\% of the bill at both 900 and 9,000 users, and at 900 users the rest is backups and recovery 5\%, function compute 5\%, hosting 4\%, development use 2\% and translation 1\%, so Claude is under 2\% and is not what the owner should worry about.
+\textbf{Question 1.} Table~\ref{tab:bill} gives the baseline bill for galleries of size $n=10$, $30$ and $100$, and for everyone in one gallery. With 900 users in galleries of 30, the simulated mean is \$164.61 ($\pm0.47$; 10th to 90th percentile \$159.43 to \$170.10) against a baseline of \$165.41. Above about 300 users the bill is nearly a straight line, about \$0.186 per user a month. So the owner's bill grows in proportion to the number of users as long as galleries keep a fixed size. The free allowances are used up early (at 9, 14 and 14 users for writes, reads and deletes in a one-hour gallery); with a few users the bill is \$6 to \$7, nearly all fixed. Firestore reads, writes and deletes are the largest part, 81\% of the bill at both 900 and 9,000 users, and at 900 users the rest is backups and recovery 5\%, function compute 5\%, hosting 4\%, development use 2\% and translation 1\%, so Claude is under 2\% and is not what the owner should worry about.
 
 \begin{table}[!tb]
 \centering
@@ -272,10 +272,10 @@ Users $N$ & $n=10$ & $n=30$ & $n=100$ & one gallery \\
 \hline
 30 & 8.82 & 10.44 & 10.44 & 10.44 \\
 300 & 39.46 & 55.66 & 112.36 & 274.36 \\
-1,000 & 129.92 & 184.74 & 372.92 & 2,802.92 \\
-3,000 & 399.07 & 561.07 & 1,128.07 & 24,618.07 \\
-10,000 & 1,313.53 & 1,854.35 & 3,743.53 & 271,043.53 \\
-30,000 & 3,956.52 & 5,576.52 & 11,246.52 & 2,433,146.52 \\
+1,000 & 129.87 & 184.71 & 372.87 & 2,802.87 \\
+3,000 & 399.03 & 561.03 & 1,128.03 & 24,618.03 \\
+10,000 & 1,313.49 & 1,854.32 & 3,743.49 & 271,043.49 \\
+30,000 & 3,956.47 & 5,576.47 & 11,246.47 & 2,433,146.47 \\
 \hline
 \end{tabular}
 \caption{Baseline bill by number of users $N$ and gallery size $n$.}
@@ -284,13 +284,13 @@ Users $N$ & $n=10$ & $n=30$ & $n=100$ & one gallery \\
 
 \textbf{Question 2.} For 900 users the bill is \$117 with galleries of 10, \$165 with 30, \$336 with 100, \$822 with 300 and \$2,280 when everyone shares one gallery (Table~\ref{tab:bill}). Reads per user grow like $n-1$, so the bill is linear in $N$ for fixed $n$ and grows like $N^2$ with one shared gallery.
 
-\textbf{Question 3.} For 900 users in galleries of 30, the expected bill is \$162.49, \$164.24, \$164.63, \$164.72 and \$164.75 with a cap of 0, 1, 2, 3 and 5 chunks, so the cap changes it by about \$2.26. The cap matters for the worst case, because one account translating the maximum every day adds at most \$0.087 a month, so 900 such accounts would add \$78.5, and keeping that within \$10 needs $q\le0.64$ chunks. As an example, the owner said about \$200 a month, which the baseline bill reaches at 1,084 users with galleries of 30, 1,537 with galleries of 10, 521 with galleries of 100 and 253 with one shared gallery.
+\textbf{Question 3.} For 900 users in galleries of 30, the expected bill is \$162.35, \$164.10, \$164.49, \$164.58 and \$164.61 with a cap of 0, 1, 2, 3 and 5 chunks, so the cap changes it by about \$2.26. The cap matters for the worst case, because one account translating the maximum every day adds at most \$0.087 a month, so 900 such accounts would add \$78.5, and keeping that within \$10 needs $q\le0.64$ chunks. As an example, the owner said about \$200 a month, which the baseline bill reaches at 1,085 users with galleries of 30, 1,535 with galleries of 10, 521 with galleries of 100 and 253 with one shared gallery.
 
-\textbf{Question 4.} When each input moves by $\pm20\%$, the simulated mean (base \$164.75) changes most for how often galleries are active ($p$, about $\pm\$32$) and the saves and writes per hour ($S$, $w_h$, about $\pm\$14$ and $\pm\$12$). Function time and calls move it by about \$2.5, storage and downloads by about \$1.6, and the other inputs by under \$1. Together these give a range of roughly \$130 to \$200 around \$165 at 900 users; Claude, function time and storage move it by under \$3.
+\textbf{Question 4.} When each input moves by $\pm20\%$, the simulated mean (base \$164.61) changes most for how often galleries are active ($p$, about $\pm\$32$) and the saves and writes per hour ($S$, $w_h$, about $\pm\$14$ and $\pm\$12$). Function time and calls move it by about \$2.5, storage and downloads by about \$1.6, and the other inputs by under \$1. Together these give a range of roughly \$130 to \$200 around \$165 at 900 users; Claude, function time and storage move it by under \$3.
 
 \subsection{Are the results reasonable, and how did we check?}
 
-We checked the model in three ways. \emph{By hand}, the code gives \$0.1153 and \$0.2656 for a gallery of 30 working one and two hours and the thresholds 9, 14, 14, matching our calculation, and a user active 1.5 hours costs about \$0.15 in Firestore over 20 days, against the model's $\$134.57/900=\$0.149$. \emph{Simulation against baseline}, the two agree to within 2\% from 120 users up (\$24.62 against \$25.00 at 120), as they should when the allowances are far exceeded. \emph{Against the code and vendors}, the 720 presence writes per hour, the read form $n\,S\,(n-1)\,H$ and the 10,000-character cap come from Wordplay's source, and every price from the vendor's page.
+We checked the model in three ways. \emph{By hand}, the code gives \$0.1153 and \$0.2656 for a gallery of 30 working one and two hours and the thresholds 9, 14, 14, matching our calculation, and a user active 1.5 hours costs about \$0.15 in Firestore over 20 days, against the model's $\$134.57/900=\$0.149$. \emph{Simulation against baseline}, the two agree to within 2\% from 120 users up (\$24.64 against \$25.00 at 120), as they should when the allowances are far exceeded. \emph{Against the code and vendors}, the 720 presence writes per hour, the read form $n\,S\,(n-1)\,H$ and the 10,000-character cap come from Wordplay's source, and every price from the vendor's page.
 
 \textbf{Baseline for comparison.} Scaling up a visible bill is the simplest method. A gallery of 30 costs \$10.44, or \$0.348 per user, which would give \$313 at 900 users and \$3,133 at 9,000. The model gives \$165 and \$1,669, about half, because \$6.14 of the \$10.44 is fixed. It also ignores gallery size, which changes the bill up to 20 times (Table~\ref{tab:bill}).
 
@@ -298,7 +298,7 @@ We checked the model in three ways. \emph{By hand}, the code gives \$0.1153 and 
 
 \section{Improvements}
 
-\textbf{A second set of results with galleries of different sizes.} We assumed all galleries have the same size, but the code takes a list of sizes, so we can test this. Once the allowances are used up, the Firestore bill depends on the sizes only through $\sum_i n_i(n_i-1)$, the number of ordered reading pairs. Splitting 900 users into 45 galleries of 10 and 9 of 50 gives $\sum_i n_i(n_i-1)=26{,}100$, the same as 30 galleries of 30, and the same bill of \$165.46. But 300 users each in galleries of 10, 30 and 100 gives 41,100 and \$205.96, 24\% more with the same average gallery size. So one large gallery matters more than the average.
+\textbf{A second set of results with galleries of different sizes.} We assumed all galleries have the same size, but the code takes a list of sizes, so we can test this. Once the allowances are used up, the Firestore bill depends on the sizes only through $\sum_i n_i(n_i-1)$, the number of ordered reading pairs. Splitting 900 users into 45 galleries of 10 and 9 of 50 gives $\sum_i n_i(n_i-1)=26{,}100$, the same as 30 galleries of 30, and the same bill of \$165.41. But 300 users each in galleries of 10, 30 and 100 gives 41,100 and \$205.91, 24\% more with the same average gallery size. So one large gallery matters more than the average.
 
 \textbf{A third set of results with users who are not in a class.} We assumed every user belongs to a class gallery and works on the class's schedule, but many people use Wordplay on their own. An independent user who signs in is a gallery of one, so nobody else's browser reads their saves and they add no $n(n-1)$ reads, only their own writes, deletes and translations. We added such users to the simulation with their own schedule, which is an assumption: each is active on a given day with probability $0.2$, for half an hour or an hour. Each independent user then adds about \$0.03 a month to the bill, against about \$0.18 for a member of a gallery of 30, because they are active less often and their work is not read by others. 900 independent users and no classes cost about \$25 a month, most of it fixed costs, while the same 900 people in galleries of 30 cost about \$165. So the users who drive the bill are those in large shared galleries, which supports limiting how many projects each browser listens to.
 

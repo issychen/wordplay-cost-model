@@ -90,12 +90,12 @@ INPUT ./figures/project.png
 INPUT ./figures/project.png
 OUTPUT latestdraft.pdf
 INPUT ./figures/project.png
-INPUT ./figures/gallery-games.png
-INPUT ./figures/gallery-games.png
-INPUT ./figures/gallery-games.png
-INPUT ./figures/gallery-games.png
-INPUT ./figures/gallery-games.png
 INPUT /Users/issychen/Library/TinyTeX/texmf-var/fonts/map/pdftex/updmap/pdftex.map
+INPUT ./figures/gallery-games.png
+INPUT ./figures/gallery-games.png
+INPUT ./figures/gallery-games.png
+INPUT ./figures/gallery-games.png
+INPUT ./figures/gallery-games.png
 INPUT ./figures/translate.png
 INPUT ./figures/translate.png
 INPUT ./figures/translate.png

@@ -1,5 +1,5 @@
 # Fdb version 4
-["pdflatex"] 1797052825.25532 "latestdraft.tex" "latestdraft.pdf" "latestdraft" 1797052825.43146 0
+["pdflatex"] 1797100029.06194 "latestdraft.tex" "latestdraft.pdf" "latestdraft" 1797100029.22044 0
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/jknappen/ec/tcrm0900.tfm" 1136768653 1536 c4f439db76ef96a9c53bc437f35ffe20 ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/jknappen/ec/tcrm1000.tfm" 1136768653 1536 e07581a4bb3136ece9eeb4c3ffab8233 ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm" 1246382020 1004 54797486969f23fa377b128694d548df ""
@@ -72,8 +72,8 @@
   "figures/gallery-games.png" 1797051206.80485 139050 e5e0ba679f1914eabfcbd2faca06e388 ""
   "figures/project.png" 1797051206.81477 240740 792d8eec37fc97741ffe1fa113ae09f8 ""
   "figures/translate.png" 1797051206.81712 86900 331f21c9eb75abb8074fb6680e058340 ""
-  "latestdraft.aux" 1797052825.38773 4501 dc3e0ab189fe00c20053b83ecc2738e5 "pdflatex"
-  "latestdraft.tex" 1797052825.11597 33563 b5a7047437e8e3d56a16bf651fe61baf ""
+  "latestdraft.aux" 1797100029.17701 4501 7295e474e30eb0446217ec4358a1c67b "pdflatex"
+  "latestdraft.tex" 1797100028.95164 33859 b3ea32d3dc4ac3df7a09901ecc517c13 ""
   (generated)
   "latestdraft.aux"
   "latestdraft.fls"

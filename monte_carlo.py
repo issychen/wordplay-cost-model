@@ -28,9 +28,7 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 
 
-# ---------------------------------------------------------------------------
-# Inputs (Table 1 of the paper). Money in US dollars, a month is 30 days.
-# ---------------------------------------------------------------------------
+# Inputs(Money in US dollars, a month is 30 days)
 
 @dataclass(frozen=True)
 class Inputs:
@@ -40,6 +38,10 @@ class Inputs:
     w_h: float = 2500         # writes per user-hour (720 of them are presence records)
     S: float = 300            # saves per user-hour, each read by the other n-1 members
     d_h: float = 1500         # deletes per user-hour
+    # Independent users: signed in but not in a class, each alone in a gallery
+    # of 1, so nobody else reads their saves. Their schedule is a guess.
+    p_ind: float = 0.2        # chance an independent user is active on a day
+    hours_ind: tuple = (0.5, 1)    # hours they work when active, equally likely
     # Translation (Claude Haiku)
     lam: float = 0.2          # mean chunks a user asks for in a day (negative binomial)
     r: float = 0.5            # negative binomial spread
@@ -95,11 +97,11 @@ def monthly_terms(x: Inputs, N, user_days, chunks, submissions, gb_per_day):
     submissions review submissions in the month
     gb_per_day  array of the 30 (or 20) daily download amounts b_t in GB
     """
-    G = x.G0 + N * x.sigma / 1024                        # database size, GiB
-    c = x.a * user_days + chunks + submissions           # function calls
-    V, Z = 0.167 * x.t * c, 0.25 * x.t * c               # vCPU-s, GiB-s
-    A = x.checks_per_user * N                            # App Check assessments
-    k = math.ceil(x.strings / 40)                        # requests per submission
+    G = x.G0 + N * x.sigma / 1024 # database size, GiB
+    c = x.a * user_days + chunks + submissions # function calls
+    V, Z = 0.167 * x.t * c, 0.25 * x.t * c # vCPU-s, GiB-s
+    A = x.checks_per_user * N # App Check assessments
+    k = math.ceil(x.strings / 40) # requests per submission
     return {
         "check": submissions * (x.first_request + x.next_request * (k - 1)),
         "storage": 0.15 * max(G - 1, 0),
@@ -120,10 +122,7 @@ def gallery_sizes(N, n):
     return np.array([len(g) for g in np.array_split(np.arange(N), K)])
 
 
-# ---------------------------------------------------------------------------
 # Step 1: baseline and thresholds
-# ---------------------------------------------------------------------------
-
 def mean_capped_negbin(lam, r, q):
     """E min(X, q) for X negative binomial with mean lam and spread r."""
     prob = r / (r + lam)
@@ -132,23 +131,39 @@ def mean_capped_negbin(lam, r, q):
     return sum(k * pk for k, pk in enumerate(pmf)) + q * (1 - sum(pmf))
 
 
-def baseline(N, n, x: Inputs = BASE):
-    """Deterministic month for N users in galleries of n: (bill, terms)."""
-    return baseline_sizes(gallery_sizes(N, n), x)
+def baseline(N, n, x: Inputs = BASE, independent=0):
+    """Deterministic month for N class users in galleries of n, plus
+    `independent` users not in a class: (bill, terms)."""
+    return baseline_sizes(gallery_sizes(N, n) if N else [], x, independent)
 
 
-def baseline_sizes(sizes, x: Inputs = BASE):
-    """Deterministic month: all galleries active on 20 days for 1.5 hours."""
-    sizes, H = np.asarray(sizes), BASELINE_HOURS
+def baseline_sizes(sizes, x: Inputs = BASE, independent=0):
+    """Deterministic month: all galleries active on 20 days for 1.5 hours.
+
+    Independent users instead work every day at their expected level:
+    p_ind of them active, for the mean of hours_ind. With independent = 0
+    this is exactly the paper's baseline.
+    """
+    sizes, H = np.asarray(sizes, dtype=float), BASELINE_HOURS
     N = int(sizes.sum())
-    Y = N * mean_capped_negbin(x.lam, x.r, x.q)          # chunks a day
-    W = (x.w_h * sizes * H).sum() + Y
-    R = (x.S * sizes * (sizes - 1) * H).sum() + Y
-    D = (x.d_h * sizes * H).sum()
-    terms = {"firestore": BASELINE_DAYS * firestore_day(W, R, D),
-             "translate": BASELINE_DAYS * Y * chunk_cost(x)}
-    terms.update(monthly_terms(x, N, BASELINE_DAYS * N, BASELINE_DAYS * Y, DAYS * x.nu,
-                               [N * x.m_b / 1024] * BASELINE_DAYS))
+    per_user = mean_capped_negbin(x.lam, x.r, x.q)      # E min(X, q)
+    # Class galleries, on each of their 20 active days
+    Yc = N * per_user
+    Wc = (x.w_h * sizes * H).sum() + Yc
+    Rc = (x.S * sizes * (sizes - 1) * H).sum() + Yc
+    Dc = (x.d_h * sizes * H).sum()
+    # Independent users, on each of the 30 days (no reads by others)
+    Mi = independent * x.p_ind
+    Hi = float(np.mean(x.hours_ind))
+    Yi = Mi * per_user
+    Wi, Ri, Di = x.w_h * Mi * Hi + Yi, Yi, x.d_h * Mi * Hi
+    other_days = DAYS - BASELINE_DAYS
+    terms = {"firestore": BASELINE_DAYS * firestore_day(Wc + Wi, Rc + Ri, Dc + Di)
+                          + other_days * firestore_day(Wi, Ri, Di),
+             "translate": (BASELINE_DAYS * Yc + DAYS * Yi) * chunk_cost(x)}
+    gb = [(N + Mi) * x.m_b / 1024] * BASELINE_DAYS + [Mi * x.m_b / 1024] * other_days
+    terms.update(monthly_terms(x, N + independent, BASELINE_DAYS * N + DAYS * Mi,
+                               BASELINE_DAYS * Yc + DAYS * Yi, DAYS * x.nu, gb))
     return sum(terms.values()), terms
 
 
@@ -160,20 +175,23 @@ def thresholds(H, x: Inputs = BASE):
             first(lambda n: x.d_h * n * H, 20_000))
 
 
-# ---------------------------------------------------------------------------
-# Step 2: Monte Carlo simulation (Algorithm 1)
-# ---------------------------------------------------------------------------
 
-def simulate(sizes, x: Inputs = BASE, m=300, seed=1, q=None):
-    """Monthly bills of m simulated months for galleries of the given sizes.
+# Step 2: Monte Carlo simulation (algorithm 1)
+
+def simulate(sizes, x: Inputs = BASE, m=300, seed=1, q=None, independent=0):
+    """Monthly bills of m simulated months for galleries of the given sizes,
+    plus `independent` users who are not in a class.
+
+    Each independent user is active on their own (chance p_ind a day) for
+    1 of hours_ind, and is a gallery of 1, so nobody reads their saves.
 
     Every random number is drawn the same way whatever the inputs, so runs
     with the same seed share their draws (common random numbers): changing
     q or p changes the bill, not the noise.
     """
     q = x.q if q is None else q
-    sizes = np.asarray(sizes)
-    N, K = int(sizes.sum()), len(sizes)
+    sizes = np.asarray(sizes, dtype=int)
+    N, K, I = int(sizes.sum()), len(sizes), independent
     owner = np.repeat(np.arange(K), sizes)               # gallery of each user
     rng = np.random.default_rng(seed)
     prob = x.r / (x.r + x.lam)
@@ -188,7 +206,16 @@ def simulate(sizes, x: Inputs = BASE, m=300, seed=1, q=None):
         W = (x.w_h * sizes * H).sum(axis=1) + Y
         R = (x.S * sizes * (sizes - 1) * H).sum(axis=1) + Y
         D = (x.d_h * sizes * H).sum(axis=1)
-        terms = monthly_terms(x, N, M.sum(), Y.sum(), subs.sum(), M * x.m_b / 1024)
+        if I:                                            # users not in a class
+            on = rng.random((DAYS, I)) < x.p_ind
+            hours = rng.choice(x.hours_ind, size=(DAYS, I)) * on
+            asked = rng.negative_binomial(x.r, prob, size=(DAYS, I))
+            Yi = (np.minimum(asked, q) * on).sum(axis=1)
+            W = W + x.w_h * hours.sum(axis=1) + Yi
+            R = R + Yi                                   # only their budget checks
+            D = D + x.d_h * hours.sum(axis=1)
+            Y, M = Y + Yi, M + on.sum(axis=1)
+        terms = monthly_terms(x, N + I, M.sum(), Y.sum(), subs.sum(), M * x.m_b / 1024)
         bills[s] = (firestore_day(W, R, D).sum() + Y.sum() * chunk_cost(x)
                     + sum(terms.values()))
     return bills
@@ -201,10 +228,7 @@ def summarize(bills):
     return mean, half, p10, p90
 
 
-# ---------------------------------------------------------------------------
 # Step 3: the daily cap, by bisection with common random numbers
-# ---------------------------------------------------------------------------
-
 def largest_cap(sizes, budget, x: Inputs = BASE, m=300, seed=1, q_max=40):
     """Largest q in {0..q_max} with simulated mean bill <= budget, or None."""
     bill = lambda q: simulate(sizes, x, m, seed, q).mean()
@@ -213,7 +237,7 @@ def largest_cap(sizes, budget, x: Inputs = BASE, m=300, seed=1, q_max=40):
         return q_max, [q_max]
     if bill(0) > budget:
         return None, [0]
-    lo, hi = 0, q_max                                    # bill(lo) <= B < bill(hi)
+    lo, hi = 0, q_max # bill(lo) <= B < bill(hi)
     while hi - lo > 1:
         mid = (lo + hi) // 2
         tried.append(mid)
@@ -239,10 +263,7 @@ def users_within_budget(n, budget, x: Inputs = BASE):
         lo, hi = (mid, hi) if baseline(mid, n, x)[0] <= budget else (lo, mid)
     return lo
 
-
-# ---------------------------------------------------------------------------
 # Step 4: sensitivity
-# ---------------------------------------------------------------------------
 
 SENSITIVITY = ["p", "S", "w_h", "d_h", "a", "t", "m_b", "sigma", "lam", "T_in", "T_out"]
 
@@ -258,10 +279,7 @@ def sensitivity(sizes, x: Inputs = BASE, m=300, seed=1):
     return base, sorted(rows, key=lambda row: -max(abs(row[1]), abs(row[2])))
 
 
-# ---------------------------------------------------------------------------
 # Report
-# ---------------------------------------------------------------------------
-
 def main():
     N, n = 900, 30
     B = 164.50   # a budget between the q = 2 and q = 3 bills of these draws
@@ -313,6 +331,20 @@ def main():
         mix = np.array(mix)
         pairs = int((mix * (mix - 1)).sum())
         print(f"  {label:<24} sum n_i(n_i-1) = {pairs:>6,}  bill ${baseline_sizes(mix)[0]:.2f}")
+
+    print(f"\nUsers not in a class (active {BASE.p_ind:.0%} of days for "
+          f"{' or '.join(str(h) for h in BASE.hours_ind)} h; these are guesses)")
+    print(f"  {'class':>6} {'independent':>12} {'baseline':>10} {'simulated':>10} {'per extra indep. user':>22}")
+    base_sim = None
+    for I in (0, 300, 900, 3000):
+        b = baseline(N, n, independent=I)[0]
+        sim = simulate(sizes, independent=I).mean()
+        base_sim = sim if I == 0 else base_sim
+        extra = f"${(sim - base_sim) / I:.3f}" if I else ""
+        print(f"  {N:>6} {I:>12,} {b:>10.2f} {sim:>10.2f} {extra:>22}")
+    alone = simulate([], independent=N).mean()
+    print(f"  {N} independent users and no classes: ${alone:.2f} a month, "
+          f"against ${base_sim:.2f} for {N} users in galleries of {n}")
 
     plot(bills, mean, f"{N} users in galleries of {n}")
 

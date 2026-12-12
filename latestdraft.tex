@@ -24,7 +24,7 @@ Wordplay is a free educational programming platform, so its owner pays the month
 
 \subsection{Background}
 
-Wordplay is an open-source programming language and learning platform built with educational justice in mind, for students, children, families, teachers and the general public. Prof.\ Amy Ko and her research team at the University of Washington build and run it, and want it to stay free. Ko et al.\ argue that a justice-centered educational programming language must be \emph{obtainable}, usable regardless of a learner's financial means, and \emph{enduring}, sustained for as long as its community needs it, which includes the funding to keep it running~\cite{ko2026justice}. Keeping Wordplay free depends on both, and both depend on what it costs to run. Because this is intended to stay free for the public, the owner pays the bill. The cost of running \texttt{wordplay.dev} grows in proportion to the amount of user interactivity the site hosts, a bill that grows too costly would force the team to limit or close the service. A formula that predicts the bill from the number of users lets them plan, and show which part of the system to control first.
+Wordplay is an open-source programming language and learning platform whose design Prof.\ Amy Ko leads at the University of Washington, in partnership with teachers and youth~\cite{ko2026justice}. Ko et al.\ describe a gap between current educational programming languages and justice-centered ones: existing languages regularly exclude learners by embedding assumptions about ability, class, culture, language fluency and identity~\cite{ko2026justice}. Some of these assumptions sit inside computing concepts themselves. The term ``queue'' comes from British English and is not universal, and Boole's binary true and false values reduce complex social ideas, such as gender, to fixed categories~\cite{ko2026justice}. Wordplay advances multilingual programming, supporting text, documentation and names in many human languages, and machine translation of programs from one language into another~\cite{ko2026justice,ko2025wordplay}. Prof.\ Ko's team runs the site and wants it to stay free. Ko et al.\ argue that a justice-centered educational programming language must be \emph{obtainable}, usable regardless of a learner's financial means, and \emph{enduring}, sustained for as long as its community needs it, which includes the funding to keep it running~\cite{ko2026justice}. Keeping Wordplay free depends on both, and both depend on what it costs to run. Because this is intended to stay free for the public, the owner pays the bill. The cost of running \texttt{wordplay.dev} grows in proportion to the amount of user interactivity the site hosts, a bill that grows too costly would force the team to limit or close the service. A formula that predicts the bill from the number of users lets them plan, and show which part of the system to control first.
 
 Wordplay runs at \texttt{wordplay.dev}, where students write short programs that make animated, interactive text. Visiting the site loads the app into the web browser, and everything a student makes is a \emph{project}. A project opens as panels on one screen (Figure~\ref{fig:project}). On one side is the \emph{editor}, where the student has the option to type the code such as \texttt{Phrase('hi')}, which shows the word ``hi'', or arrange the code using coding blocks. On the other side is the \emph{stage}, which shows what the program makes and updates as the student types. A panel between them explains each piece of code, and any mistake, in plain language. Programs can respond to clicks, keys, the pointer, the passing of time and a microphone, and code and text can be written in many human languages. Without an account, a project is kept only in that browser, and running it costs the owner nothing because it runs on the student's own computer.
 
@@ -101,11 +101,11 @@ This section turns the simplified problem into one formula for the monthly bill 
 
 \subsection{What kind of model this is}\label{sec:type}
 
-The model is a \emph{cost function with random inputs}. The bill is a sum of terms of the form $\text{price}\times(\text{usage}-\text{allowance})_+$, where $(x)_+=\max(x,0)$, like a tiered electricity bill. Usage depends on the number of users $N$ and on how they behave. If every user behaves the same, we compute the bill directly, and we call this the \emph{baseline}. If behaviour is random, we want the expected bill $\operatorname{E}[C]$, and we simulate many months and average. A day inside an allowance costs nothing, so the bill at the average usage understates the average bill, which is Jensen's inequality for the convex function $(x)_+$, namely $\operatorname{E}[(X-a)_+]\ge(\operatorname{E}X-a)_+$. Question 3 asks for the largest daily cap $q$ with $\operatorname{E}[C(q)]\le B$, which bisection finds because $\operatorname{E}[C]$ does not fall as $q$ rises, and Question 4 changes each input by $\pm20\%$. The model is a function we evaluate and not a system of equations we solve. In short, it is a price list applied to a prediction of usage. Questions 1 and 2 ask what the prediction gives, Question 3 asks how to limit it, and Question 4 asks how wrong it could be.
+The model is a \emph{cost function with random inputs}. The bill is a sum of terms of the form $\text{price}\times(\text{usage}-\text{allowance})_+$, where $(x)_+=\max(x,0)$, like a tiered electricity bill. Usage depends on the number of users $N$ and on how they behave. If every user behaves the same, we compute the bill directly, and we call this the \emph{baseline}. If behaviour is random, we want the expected bill $\operatorname{E}[C]$, and we simulate many months and average. A day inside an allowance costs nothing, so the bill at the average usage understates the average bill, which is Jensen's inequality for the convex function $(x)_+$, namely $\operatorname{E}[(X-a)_+]\ge(\operatorname{E}X-a)_+$~\cite{jensen1906}. Question 3 asks for the largest daily cap $q$ with $\operatorname{E}[C(q)]\le B$, which bisection finds because $\operatorname{E}[C]$ does not fall as $q$ rises, and Question 4 changes each input by $\pm20\%$. The model is a function we evaluate and not a system of equations we solve. In short, it is a price list applied to a prediction of usage. Questions 1 and 2 ask what the prediction gives, Question 3 asks how to limit it, and Question 4 asks how wrong it could be.
 
 \subsection{Data, variables and inputs}
 
-We had no usage data and no bill, so every number comes from one of three places. \emph{Prices} were read from the vendors' official pages. \emph{Code facts}, such as how often a browser writes a presence record or how many characters a user may translate in a day, come from the Wordplay repository. The repository is large, with 42 server functions and the browser code that calls them, so we used an AI assistant to read the files and list what each function reads, writes and calls.
+We had no usage data and no bill, so every number comes from one of three places. \emph{Prices} were read from the vendors' official pages~\cite{firebasepricing,firestorepricing,anthropicpricing}. \emph{Code facts}, such as how often a browser writes a presence record or how many characters a user may translate in a day, come from the Wordplay repository~\cite{wordplaysource}. The repository is large, with 42 server functions and the browser code that calls them, so we used an AI assistant to read the files and list what each function reads, writes and calls.
 
 Table~\ref{tab:vars} defines every symbol used in the cost terms. The first rows describe what users do and so make the bill grow with $N$, and the later rows are sizes and prices fixed by the vendors and the code. Money is in US dollars, a month is 30 days, and $(x)_+=\max(x,0)$.
 
@@ -219,7 +219,7 @@ for two hours it is \$0.2656, and our code reproduces both.
 
 Why not just use the baseline? Because a day inside an allowance costs nothing, so the bill at the average usage understates the average bill (Section~\ref{sec:type}). \emph{Example.} A gallery of 10 that works 1 or 2 hours with equal chance pays \$0.0045 or \$0.0292 a day, on average \$0.0169, but the bill at the average 1.5 hours is only \$0.0160, which is 5\% lower.
 
-Algorithm~\ref{alg:mc} draws $m$ random months and averages their bills.
+Algorithm~\ref{alg:mc} draws $m$ random months and averages their bills, and the 95\% interval for the mean is the standard one for independent replications~\cite{law2015}.
 
 \begin{algorithm}[!tb]
 \caption{Expected bill, \textsc{MC}$(n_1,\dots,n_K;q;m,\text{seed})$}\label{alg:mc}
@@ -242,9 +242,9 @@ We use $m=300$ months for up to 3,000 users and $m=150$ for larger sizes, where 
 
 \subsection{Step 3 (the daily cap)}
 
-For a fixed set of draws a larger $q$ can only increase usage, and every term of the bill is non-decreasing in usage, so $\bar C(q)$ is non-decreasing. We therefore draw the translation requests once and cut them off at $q$ (common random numbers), since without this the curve was not monotone because of noise.
+For a fixed set of draws a larger $q$ can only increase usage, and every term of the bill is non-decreasing in usage, so $\bar C(q)$ is non-decreasing. We therefore draw the translation requests once and cut them off at $q$ (common random numbers~\cite{law2015}), since without this the curve was not monotone because of noise.
 
-To find the largest $q$ with $\bar C(q)\le B$ we bisect $\{0,\dots,40\}$ with the same seed for every call, keeping $lo$ with $\bar C(lo)\le B$ and $hi$ with $\bar C(hi)>B$ and halving until $hi-lo=1$. If $\bar C(40)\le B$ the answer is 40, and if $\bar C(0)>B$ there is none.
+To find the largest $q$ with $\bar C(q)\le B$ we bisect $\{0,\dots,40\}$ with the same seed for every call, keeping $lo$ with $\bar C(lo)\le B$ and $hi$ with $\bar C(hi)>B$ and halving until $hi-lo=1$, which is the bisection method~\cite{burden2011} and takes at most $\lceil\log_2 41\rceil=6$ steps. If $\bar C(40)\le B$ the answer is 40, and if $\bar C(0)>B$ there is none.
 
 \emph{Example.} For 900 users in galleries of 30 the expected bill is \$162.49 at $q=0$ and \$164.75 at $q=5$ (Section~\ref{sec:results}). For $B=\$164.70$ bisection compares $q=20$, $10$, $5$, $2$, $3$ and returns $q=2$, the largest cap with $\bar C(q)\le B$. The cap hardly matters for the \emph{expected} bill, but it does for the worst case: one account that translates the maximum every day adds at most $30\,q\,(C_{\text{chunk}}+\$1.2\times10^{-6})$ a month, \$0.087 at $q=5$. To keep the worst case for $N$ accounts within an extra amount $X$ of the budget, the cap must satisfy
 \[
@@ -254,7 +254,7 @@ q\le\frac{X}{30\,N\,(C_{\text{chunk}}+1.2\times10^{-6})} .
 
 \subsection{Step 4 (sensitivity)}
 
-For each input in turn we replace its value $\theta$ by $0.8\theta$ and $1.2\theta$, run Algorithm~\ref{alg:mc} with the same seed as for the base case, and report the change in $\bar C$. Using the same seed means that the changes we report come from the input and not from noise.
+For each input in turn we replace its value $\theta$ by $0.8\theta$ and $1.2\theta$, run Algorithm~\ref{alg:mc} with the same seed as for the base case, and report the change in $\bar C$, a one-at-a-time sensitivity analysis~\cite{meerschaert2013}. Using the same seed means that the changes we report come from the input and not from noise.
 
 \section{Results}\label{sec:results}
 
@@ -318,13 +318,56 @@ We thank Prof.\ Amy Ko for answering our questions about Wordplay, and our instr
 
 \section*{AI statement}
 Claude was used to read the Wordplay source code and summarize what each server function does and how it costs money. It also provided the scaffolding for the monte carlo simulation. 
-\begin{thebibliography}{9}
+\begin{thebibliography}{99}
 
 \bibitem{ko2026justice}
 Amy J.\ Ko, R.\ Benjamin Shapiro, Jayne Everson, and F.\ Megumi Kivuva. 2026.
 Justice-Centered Educational Programming Language Design.
 \emph{ACM Transactions on Computing Education} 26, 4, Article 68 (June 2026), 31 pages.
 \url{https://doi.org/10.1145/3811022}
+
+\bibitem{ko2025wordplay}
+Amy J.\ Ko, Carlos Aldana Lira, and Isabel Amaya. 2025.
+Wordplay: Accessible, Multilingual, Interactive Typography.
+In \emph{Proceedings of the 2025 CHI Conference on Human Factors in Computing Systems (CHI '25)}, 1--20.
+\url{https://doi.org/10.1145/3706598.3713196}
+
+\bibitem{jensen1906}
+J.\ L.\ W.\ V.\ Jensen. 1906.
+Sur les fonctions convexes et les in\'egalit\'es entre les valeurs moyennes.
+\emph{Acta Mathematica} 30, 175--193.
+
+\bibitem{firebasepricing}
+Google. 2026.
+Firebase pricing.
+\url{https://firebase.google.com/pricing}. Accessed 2 December 2026.
+
+\bibitem{firestorepricing}
+Google Cloud. 2026.
+Firestore pricing.
+\url{https://cloud.google.com/firestore/pricing}. Accessed 2 December 2026.
+
+\bibitem{anthropicpricing}
+Anthropic. 2026.
+Claude API pricing.
+\url{https://www.anthropic.com/pricing}. Accessed 2 December 2026.
+
+\bibitem{wordplaysource}
+Wordplay contributors. 2026.
+Wordplay source code.
+\url{https://github.com/wordplaydev/wordplay}. Accessed December 2026.
+
+\bibitem{law2015}
+Averill M.\ Law. 2015.
+\emph{Simulation Modeling and Analysis} (5th ed.). McGraw-Hill Education, New York.
+
+\bibitem{burden2011}
+Richard L.\ Burden and J.\ Douglas Faires. 2011.
+\emph{Numerical Analysis} (9th ed.). Brooks/Cole, Boston.
+
+\bibitem{meerschaert2013}
+Mark M.\ Meerschaert. 2013.
+\emph{Mathematical Modeling} (4th ed.). Academic Press, Waltham, MA.
 
 \end{thebibliography}
 

@@ -1,0 +1,319 @@
+\documentclass{article}
+\usepackage{graphicx, amsmath} % Required for inserting images
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{longtable}
+\usepackage[margin=1in]{geometry}
+
+\title{The Cost of Wordplay: an Educational Programming Platform}
+\author{Issy Chen}
+\date{December 2026}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Wordplay is a free educational programming platform, so its owner pays the monthly bill for the cloud services it runs on, Google Firebase and Anthropic's Claude. We model that bill as a function of the number of users $N$ by multiplying vendor prices by how Wordplay's code calls each service and by a constant for how much each user does. A daily cost with free allowances is summed over a month and checked by Monte Carlo simulation. With galleries of 30 people the bill is about \$165 a month at 900 users and \$1,670 at 9,000; database reads and writes are 81\% of it. The bill grows with the square of the number of people sharing a gallery. A daily translation cap barely changes the average bill but limits the worst case to \$0.09 per account per month.
+\end{abstract}
+
+\section{Problem description}
+
+\noindent\fbox{\parbox{\dimexpr\linewidth-2\fboxsep-2\fboxrule\relax}{\textbf{Goal.} Build a formula for the monthly cost $C(N)$ of running Wordplay for $N$ users, and use it to decide how to keep that cost under a budget $B$.}}
+
+\subsection{Background}
+
+Wordplay is an open-source programming language and learning platform built with educational justice in mind, for students, children, families, teachers and the general public. Prof.\ Amy Ko and her research team at the University of Washington build and run it, and want it to stay free. Because this is intended to stay free for the public, the owner pays the bill. The cost of running \texttt{wordplay.dev} grows in proportion to the amount of user interactivity the site hosts, a bill that grows too costly would force the team to limit or close the service. A formula that predicts the bill from the number of users lets them plan, and show which part of the system to control first.
+
+Wordplay runs at \texttt{wordplay.dev}, where students write short programs that make animated, interactive text. Visiting the site loads the app into the web browser, and everything a student makes is a \emph{project}. A project opens as panels on one screen (Figure~\ref{fig:project}). On one side is the \emph{editor}, where the student has the option to type the code such as \texttt{Phrase('hi')}, which shows the word ``hi'', or arrange the code using coding blocks. On the other side is the \emph{stage}, which shows what the program makes and updates as the student types. A panel between them explains each piece of code, and any mistake, in plain language. Programs can respond to clicks, keys, the pointer, the passing of time and a microphone, and code and text can be written in many human languages. Without an account, a project is kept only in that browser, and running it costs the owner nothing because it runs on the student's own computer.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=\linewidth]{figures/project.png}
+\caption{A project open in Wordplay, here the example game \emph{Basketball Star}. The editor (left) holds the code, the middle panel explains the code the student selects, and the stage (right) runs the program. The bar at the bottom shows the \emph{login} button and whether the project is saved only in this browser or online.}
+\label{fig:project}
+\end{figure}
+
+Signing in saves projects online so they can be opened on any device, and this is where the cost begins. While a project is open, the browser records every 5 seconds that the student is still in it, and as the student types, saves and deletes, each change is written to the database, which the server later tidies by removing old versions. A teacher can gather a class into a \emph{gallery}, a shared collection of projects that members can browse and search (Figure~\ref{fig:gallery}). Every member's browser keeps a live copy of every project in the gallery, so each save one student makes is read by every other member's browser. A student can also open a project's \emph{Languages} panel and translate the whole project into another language with an AI model, which needs an account (Figure~\ref{fig:translate}) and is limited to 10,000 characters a day. Translations submitted for review are checked by a larger AI model, including for how easy they are to read.
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.75\linewidth]{figures/gallery-games.png}
+\caption{A gallery, here Wordplay's public \emph{Games} gallery. Each entry is a project that members can view (eye button) or copy to change (copy button). A class gallery works the same way, and every member's browser keeps the projects in it up to date.}
+\label{fig:gallery}
+\end{figure}
+
+\begin{figure}[!tb]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/translate.png}
+\caption{The \emph{Translate} tab of a project's Languages panel. Translation is done by an AI model and requires signing in, so each account's daily share can be limited.}
+\label{fig:translate}
+\end{figure}
+
+The bill has two sources. Google Firebase stores projects, galleries and chat, signs users in, and runs server code. Anthropic's Claude translates text and checks how easy it is to read. Each is charged by use, with free allowances that reset every day or month. Some costs, such as scheduled jobs and backups, are fixed and paid regardless of user activity. The terms used in the paper are as follows.
+
+\begin{itemize}
+  \item \textbf{Firestore} is Firebase's database. It charges per document read, written or deleted, and each day the first 50,000 reads, 20,000 writes and 20,000 deletes are free.
+  \item \textbf{Cloud Functions} are pieces of server code charged per call and for computing time. \textbf{Authentication} is sign-in, \textbf{Hosting} serves the web pages, and \textbf{App Check} checks that a request comes from the real app. Each has a free allowance.
+  \item \textbf{Claude Haiku and Opus} are AI models charged per token, roughly three quarters of a word. Haiku is the smaller and quicker model used for quick translates, while Opus is larger and more complex and checks translations.
+  \item \textbf{GiB and GB} are units of data, and a GiB is about 7\% larger than a GB. Vendors price storage in GiB and traffic in GB, and we convert with 1,024 MB to either.
+\end{itemize}
+
+The bill does not grow in simple proportion to the number of users because users work in \emph{galleries}. A gallery is a shared collection of projects for a class or group, and every member's browser keeps a live copy of every project in it. When one member saves, each of the other $n-1$ members' browsers reads the new version, so a gallery of $n$ people makes about $n(n-1)$ times as many reads as one person's saves, which grows with the square of $n$.
+
+\subsection{Questions}
+
+\begin{enumerate}
+  \item How does the monthly bill change as the number of users grows from $N_1$ to $N_2$, which part of it is the largest, and at what size are the free allowances used up?
+  \item How does the number of people sharing a gallery affect the bill, given that each person's browser reads everyone else's saved work, so reads grow with the square of that number?
+  \item What daily limit per user keeps the bill under a budget $B$?
+  \item How sensitive is the bill to our guesses about user activity?
+\end{enumerate}
+
+\section{Simplifications}\label{sec:simp}
+
+Wordplay's real bill depends on many things we cannot see. To get a model we can solve and check, we simplify in the ways below. For each one we say what we assume, why it is reasonable, and what it leaves out. Numbers not taken from Wordplay's code are assumptions, and Section~\ref{sec:results} tests how much each one matters.
+
+\begin{enumerate}
+
+\item \textbf{We count only what is charged.} The bill is the sum of what each service charges, namely Firebase (database, storage, function calls, hosting and sign-in), Claude, fixed items such as backups, and a few small extras. For each service the charge is a vendor price times how often Wordplay's code uses it. We read all 42 server functions to see which uses which service. Anything with no listed price, such as logging or tax, is left out.
+
+\item \textbf{A month is 30 separate days.} Firestore's free allowances reset every day, so one day's cost does not depend on any other day. We compute each day's cost and add up the 30. A gallery is busy on about 20 of the 30 days, like a school month. This ignores deadline weeks and summer breaks.
+
+\item \textbf{Activity numbers are estimates.} Nobody has usage records, not even the owner, so most numbers about what students do are guesses. One comes from the code, since each open project writes a presence record every 5 seconds, which is $3600/5=720$ writes an hour. For typing (1,500 writes an hour), saving (300) and deleting (1,500) the code only gives upper limits, so we choose values below them. We also assume 15 function calls of 10 seconds per user a day, and 1,800 input and 800 output tokens per 2,000 characters translated.
+
+\item \textbf{Galleries are alike, and chance enters through a simulation.} In the baseline every gallery has the same size $n$ and works on the same 20 days for 1.5 hours. We then add randomness, so a gallery is active on a given day with probability $2/3$, works 1 or 2 hours, and users translate different amounts. We need the randomness because a day below a free allowance costs nothing, so the cost of an average day is not the average of the costs. A shared deadline is not captured.
+
+\item \textbf{Sharing is counted with one formula.} Users are individuals, and a gallery only decides whose saved work a browser reads. One save is read by the other $n-1$ members, so a gallery of $n$ users makes $R=n\,S\,(n-1)\,H$ reads a day, where $S=300$ is the assumed number of saves per user-hour and $H$ the hours worked. We assume members work in the same hours, which makes this estimate a little too high.
+
+\item \textbf{Fixed costs are constants, and the daily cap is an input.} The fixed costs are scheduled jobs (\$1.30 a month for $j=8$ jobs in $P=2$ projects) and backups with point-in-time recovery (about \$0.78 per GiB of database, assuming 7 daily and 14 weekly backups are kept). The translation cap is a hard limit of $q$ chunks of 2,000 characters per user a day, and the code's limit of 10,000 characters means $q=5$. We do not model what a user does after reaching it.
+
+\item \textbf{Small costs are set to fixed values or left out.} Reading-level checks by Claude Opus are counted as about two submissions a month, \$0.116 for the first request of 40 strings and \$0.106 for each further one, about \$0.23 a month. App Check costs \$8 a month once checks pass 10,000, and we assume 4.3 checks per user a month. We assume the outgoing traffic of \texttt{getWebpage} is zero, email stays in the free plan, and developers' own Claude use is \$3 a month. We leave out logging, security-rule reads, one-off costs such as restoring a backup, and three small read terms that the code shows are bounded (presence reads, chat reads, and re-reading updates not yet compacted).
+
+\item \textbf{Prices are fixed, and $N$ is chosen.} We use the vendors' prices as read on 2 December 2026 and assume they do not change. We do not predict how many users join, so the model answers ``how much would $N$ users cost?'' for any $N$.
+
+\end{enumerate}
+
+\section{Mathematical model}\label{sec:model}
+
+This section turns the simplified problem into one formula for the monthly bill $C$, so that each Question is answered by evaluating it.
+
+\subsection{What kind of model this is}\label{sec:type}
+
+The model is a \emph{cost function with random inputs}. The bill is a sum of terms of the form $\text{price}\times(\text{usage}-\text{allowance})_+$, where $(x)_+=\max(x,0)$, like a tiered electricity bill. Usage depends on the number of users $N$ and on how they behave. If every user behaves the same, we compute the bill directly, and we call this the \emph{baseline}. If behaviour is random, we want the expected bill $\operatorname{E}[C]$, and we simulate many months and average. A day inside an allowance costs nothing, so the bill at the average usage understates the average bill, which is Jensen's inequality for the convex function $(x)_+$, namely $\operatorname{E}[(X-a)_+]\ge(\operatorname{E}X-a)_+$. Question 3 asks for the largest daily cap $q$ with $\operatorname{E}[C(q)]\le B$, which bisection finds because $\operatorname{E}[C]$ does not fall as $q$ rises, and Question 4 changes each input by $\pm20\%$. The model is a function we evaluate and not a system of equations we solve. In short, it is a price list applied to a prediction of usage. Questions 1 and 2 ask what the prediction gives, Question 3 asks how to limit it, and Question 4 asks how wrong it could be.
+
+\subsection{Data, variables and inputs}
+
+We had no usage data and no bill, so every number comes from one of three places. \emph{Prices} were read from the vendors' official pages. \emph{Code facts}, such as how often a browser writes a presence record or how many characters a user may translate in a day, come from the Wordplay repository. The repository is large, with 42 server functions and the browser code that calls them, so we used an AI assistant to read the files and list what each function reads, writes and calls.
+
+Table~\ref{tab:vars} defines every symbol used in the cost terms. The first rows describe what users do and so make the bill grow with $N$, and the later rows are sizes and prices fixed by the vendors and the code. Money is in US dollars, a month is 30 days, and $(x)_+=\max(x,0)$.
+
+\begin{table}[!tb]
+\centering
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}p{2.9cm}p{7.6cm}p{3.5cm}@{}}
+\hline
+Symbol & Meaning & Value \\
+\hline
+$N,\ n,\ K$ & users, users per gallery, galleries $(N=Kn)$ & inputs \\
+$p,\ H$ & chance a gallery is active on a day; hours it works then & $2/3$; 1 or 2 h \\
+$w_h,\,S,\,d_h$ & writes, saves read, deletes per user-hour (720 of the writes are from code) & 2,500; 300; 1,500 \\
+$W,R,D$ & writes, reads, deletes in a day (all galleries) & computed \\
+$Y$ & translation chunks (2,000 characters) in a day & computed \\
+$X,\,q$ & chunks one user asks for in a day; daily cap & random; 5 \\
+$\lambda,\,r$ & mean and spread of $X$ (negative binomial) & 0.2; 0.5 \\
+$T_{\text{in}},\,T_{\text{out}}$ & Haiku input and output tokens per chunk & 1,800; 800 \\
+$U,W_c,R_c,T_{\text{opus}}$ & Opus tokens per request: uncached input, cache write, cache read, output with thinking & 1,500; 2,000; 2,000; 5,000 \\
+$\nu,\,n_s,\,k$ & review submissions per day; strings per submission; requests $k=\lceil n_s/40\rceil$ & $2/30$; 40; 1 \\
+$M$ & users active in a day & computed \\
+$a,\,t$ & function calls per active user-day; seconds per call & 15; 10 \\
+$c,\,V,\,Z$ & calls, vCPU-seconds, GiB-seconds in a month & computed ($V=0.167\,t\,c$, $Z=0.25\,t\,c$) \\
+$m_b,\,b$ & MB downloaded per active user-day; GB per day, $b=Mm_b/1024$ & 3 \\
+$\sigma,\,G_0,\,G$ & MB stored per user; GiB not tied to users; database size, $G=G_0+N\sigma/1024$ & 10; 2 \\
+$P,\,j$ & Firebase projects; scheduled jobs per project & 2; 8 \\
+$\beta_d,\,\beta_w$ & daily and weekly backups kept & 7; 14 \\
+$g_r,\,\ell$ & GiB of function images; new languages a month & 1; 1 \\
+$A$ & App Check assessments a month, $A=4.3N$ & computed \\
+\hline
+\end{tabular}
+\caption{Variables and inputs.}
+\label{tab:vars}
+\end{table}
+
+\subsection{Usage}\label{sec:usage}
+
+This is where the number of users enters the bill. On a day, gallery $i$ of size $n_i$ is active ($e_i=1$) with probability $p$, and then works $H_i$ hours. Summing over galleries gives
+\[
+\begin{gathered}M=\sum_i e_i n_i,\qquad
+D=\sum_i e_i\,d_h n_i H_i ,\\
+W=\sum_i e_i\,w_h n_i H_i + Y,\quad
+R=\sum_i e_i\,S\,n_i(n_i-1)H_i + Y .\end{gathered}
+\]
+The factor $n_i(n_i-1)$ appears because each of the $n_i$ members' browsers reads the saved work of the other $n_i-1$, and the extra $Y$ is the one read and one write that each translation chunk makes for its budget check. In the baseline all galleries are active on the same 20 days with $H=1.5$, and every user asks for the mean $\operatorname{E}\min(X,q)$ chunks. In the simulation the days and hours are drawn at random, and $X$ is negative binomial with mean $\lambda$ and spread $r$, cut off at the cap $q$. Writes and deletes grow in proportion to the number of people, but reads grow with the square of the gallery size, which is why gallery size is the main question (Question 2).
+
+\subsection{Cost terms}\label{sec:terms}
+
+\textbf{Firestore} (the translation, project-compaction and gallery-search functions) is billed per day, since the free allowances reset daily. Its prices are \$0.09 per 100,000 writes, \$0.03 per 100,000 reads and \$0.01 per 100,000 deletes, so over the 30 days of a month it costs
+\[
+C_{\text{Firestore}}=\sum_{t=1}^{30}\frac{0.09\,(W_t-20{,}000)_+ + 0.03\,(R_t-50{,}000)_+ + 0.01\,(D_t-20{,}000)_+}{10^{5}} ,
+\]
+where $W_t$, $R_t$, $D_t$ are the usage of day $t$ from the previous subsection. In words, each day we count the documents Wordplay reads, writes and deletes, subtract the free allowance, and pay only for the excess, so a day inside the allowance costs nothing.
+Once all three allowances are passed, a gallery's day costs $n_iH_i\bigl(0.0024+0.00009\,(n_i-1)\bigr)$, so the bill per user grows linearly with the gallery size.
+
+\textbf{Claude} (the translation function and the two review functions). Haiku is priced at \$0.10 per million input tokens and \$0.50 per million output tokens, so one translation chunk with $T_{\text{in}}$ input and $T_{\text{out}}$ output tokens costs
+\[
+C_{\text{chunk}}=\frac{0.10\,T_{\text{in}}+0.50\,T_{\text{out}}}{10^6}=\$0.00058 ,
+\]
+and $C_{\text{translate}}=C_{\text{chunk}}\sum_{t}Y_t$. Opus is priced at \$4 per million uncached input tokens, \$5 per million tokens written to its prompt cache, \$0.20 per million tokens read from the cache and \$20 per million output tokens, where thinking tokens count as output. The cache holds the long instructions that every request of a submission repeats, so a request of up to 40 strings costs $(4U+5W_c+0.20R_c+20T_{\text{opus}})/10^6$, which is \$0.116 for the first request of a submission and \$0.106 for each later one. A review check therefore costs about 200 times as much as one translation chunk, but it happens far less often. With submissions arriving at rate $\nu$ per day, independently of the galleries,
+\[
+C_{\text{check}}=\sum_{\text{submissions}}\bigl(0.116+0.106\,(k-1)\bigr) .
+\]
+
+\textbf{Other Firebase.} With $c$ calls, $V$ vCPU-seconds and $Z$ GiB-seconds over the month and $b$ GB downloaded on a day, storage, calls, compute and hosting cost
+\begin{align*}
+C_{\text{storage}}&=0.15\,(G-1)_+, & C_{\text{calls}}&=0.40\,(c-2\times10^{6})_+/10^{6},\\
+C_{\text{compute}}&=0.000024\,(V-180{,}000)_+ & &\quad{}+0.0000025\,(Z-360{,}000)_+,\\
+C_{\text{hosting}}&=\sum_{t=1}^{30}0.15\,(b_t-0.36)_+ , & &
+\end{align*}
+and sign-in costs
+\[
+C_{\text{auth}}=0.0055\,(\min(N,10^5)-5\times10^4)_+ + 0.0046\,(N-10^5)_+ .
+\]
+
+\textbf{Fixed and other costs.} These are what remains when nobody uses Wordplay, and they grow only with the size of the database $G$. Scheduled jobs, backups, point-in-time recovery and the image registry do not depend on activity, and together cost
+\[
+C_{\text{fixed}}=0.10\,(jP-3)_+ + 0.03\,(\beta_d+\beta_w)\,G + 0.15\,G + 0.10\,(g_r-0.5)_+ ,
+\]
+which is \$1.30 for the jobs and $0.78\,G$ for data protection. App Check and the developers' own Claude use cost
+\[
+C_{\text{App Check}}=\begin{cases}0 & A\le10^4\\ 8 & 10^4<A\le10^5\\ 8+(A-10^5)/1000 & A>10^5\end{cases},\qquad C_{\text{dev}}=3\ell,
+\]
+and $C_{\text{getWebpage}}=0$. Secrets, builds, the email plan and the domain are set to zero (inside free allowances or not known).
+
+\subsection{The cost function}
+
+\[
+\boxed{\begin{aligned}C(N,n)={}&C_{\text{Firestore}}+C_{\text{translate}}+C_{\text{check}}+C_{\text{storage}}+C_{\text{calls}}\\&+C_{\text{compute}}+C_{\text{hosting}}+C_{\text{auth}}+C_{\text{fixed}}+C_{\text{App Check}}+C_{\text{dev}} .\end{aligned}}
+\]
+Each term is small for a few users, and Firestore dominates as $N$ grows (Question 1). The function is non-decreasing in $N$ and in $q$, because every term is. For Question 3, the worst case is also bounded directly, since one account at the cap every day adds at most $30\,q\,(C_{\text{chunk}}+\$1.2\times10^{-6})$ a month, which is \$0.087 at $q=5$.
+
+\section{Solution of the mathematical problem}
+\label{sec:solve}
+
+\subsection{Techniques}
+
+ The task is to evaluate a piecewise linear cost function and answer four questions about it, so there is no unknown to solve for and no special solver such as the simplex method applies. We solve it in four steps, each answering a Question. These are a baseline with thresholds, a Monte Carlo simulation, bisection on the cap with common random numbers, and sensitivity analysis.
+
+\subsection{Step 1 (baseline and thresholds)}
+
+In the baseline, every gallery of $n$ users works $H$ hours on each active day, so $W=w_hnH$, $R=Sn(n-1)H$ and $D=d_hnH$. The free allowance for writes is used up when $w_hnH>20{,}000$, for reads when $Sn(n-1)H>50{,}000$, and for deletes when $d_hnH>20{,}000$. Each left-hand side increases with $n$, so we find the first $n$ that satisfies it by trying $n=1,2,\dots$.
+
+\emph{Example.} For $H=1$ the allowances are used up at $n=9$ for writes ($2{,}500\cdot9=22{,}500$), $n=14$ for reads and $n=14$ for deletes, and for $H=2$ at $n=5$, $10$ and $7$. For a gallery of 30 working one hour, $W=75{,}000$, $R=261{,}000$, $D=45{,}000$, so the day costs
+\[
+\frac{0.09\,(75{,}000-20{,}000)+0.03\,(261{,}000-50{,}000)+0.01\,(45{,}000-20{,}000)}{10^{5}}=\$0.1153 ;
+\]
+for two hours it is \$0.2656, and our code reproduces both.
+
+\subsection{Step 2 (Monte Carlo simulation)}
+
+Why not just use the baseline? Because a day inside an allowance costs nothing, so the bill at the average usage understates the average bill (Section~\ref{sec:type}). \emph{Example.} A gallery of 10 that works 1 or 2 hours with equal chance pays \$0.0045 or \$0.0292 a day, on average \$0.0169, but the bill at the average 1.5 hours is only \$0.0160, which is 5\% lower.
+
+Algorithm~\ref{alg:mc} draws $m$ random months and averages their bills.
+
+\begin{algorithm}[!tb]
+\caption{Expected bill, \textsc{MC}$(n_1,\dots,n_K;q;m,\text{seed})$}\label{alg:mc}
+\begin{algorithmic}[1]
+\State set the random generator to \text{seed}
+\For{$s=1,\dots,m$} \Comment{one simulated month}
+  \For{each day $=1,\dots,30$}
+    \State draw $e_i\sim\text{Bernoulli}(p)$ and $H_i\in\{1,2\}$ for each gallery $i$; $M\gets\sum_i e_in_i$
+    \State draw $X_u\sim\text{NegBin}(\lambda,r)$ for each active user $u$; $Y\gets\sum_u\min(X_u,q)$
+    \State get $W,R,D$ from Section~\ref{sec:usage}; add $C_{\text{day}}(W,R,D)$ to $C_{\text{Firestore}}$ and $Y\,C_{\text{chunk}}$ to $C_{\text{translate}}$
+    \State draw review submissions from Poisson$(\nu)$ and add $C_{\text{check}}$; add $aM+Y+\text{(submissions)}$ to the call count $c$ and $Mm_b/1024$ GB to the day's download
+  \EndFor
+  \State $C_s\gets$ sum of all terms of Section~\ref{sec:terms}
+\EndFor
+\State \Return $\bar C=\frac1m\sum_sC_s$, its 95\% interval $1.96\,\mathrm{sd}(C)/\sqrt m$, and the 10th and 90th percentiles
+\end{algorithmic}
+\end{algorithm}
+
+We use $m=300$ months for up to 3,000 users and $m=150$ for larger sizes, where one month is more expensive to draw. \emph{Example.} For 900 users in galleries of 30, the baseline is \$165.46 and the simulation gives \$164.75 with a 95\% interval of $\pm\$0.47$.
+
+\subsection{Step 3 (the daily cap)}
+
+For a fixed set of draws a larger $q$ can only increase usage, and every term of the bill is non-decreasing in usage, so $\bar C(q)$ is non-decreasing. We therefore draw the translation requests once and cut them off at $q$ (common random numbers), since without this the curve was not monotone because of noise.
+
+To find the largest $q$ with $\bar C(q)\le B$ we bisect $\{0,\dots,40\}$ with the same seed for every call, keeping $lo$ with $\bar C(lo)\le B$ and $hi$ with $\bar C(hi)>B$ and halving until $hi-lo=1$. If $\bar C(40)\le B$ the answer is 40, and if $\bar C(0)>B$ there is none.
+
+\emph{Example.} For 900 users in galleries of 30 the expected bill is \$162.49 at $q=0$ and \$164.75 at $q=5$ (Section~\ref{sec:results}). For $B=\$164.70$ bisection compares $q=20$, $10$, $5$, $2$, $3$ and returns $q=2$, the largest cap with $\bar C(q)\le B$. The cap hardly matters for the \emph{expected} bill, but it does for the worst case: one account that translates the maximum every day adds at most $30\,q\,(C_{\text{chunk}}+\$1.2\times10^{-6})$ a month, \$0.087 at $q=5$. To keep the worst case for $N$ accounts within an extra amount $X$ of the budget, the cap must satisfy
+\[
+q\le\frac{X}{30\,N\,(C_{\text{chunk}}+1.2\times10^{-6})} .
+\] 
+
+
+\subsection{Step 4 (sensitivity)}
+
+For each input in turn we replace its value $\theta$ by $0.8\theta$ and $1.2\theta$, run Algorithm~\ref{alg:mc} with the same seed as for the base case, and report the change in $\bar C$. Using the same seed means that the changes we report come from the input and not from noise.
+
+\section{Results}\label{sec:results}
+
+All numbers are dollars per month, from the Python model. ``Baseline'' is the deterministic month of Section~\ref{sec:solve}; ``simulated'' is the Monte Carlo mean.
+
+\subsection{What the model gives}
+
+\textbf{Question 1.} Table~\ref{tab:bill} gives the baseline bill for galleries of size $n=10$, $30$ and $100$, and for everyone in one gallery. With 900 users in galleries of 30, the simulated mean is \$164.75 ($\pm0.47$; 10th to 90th percentile \$159.75 to \$170.12) against a baseline of \$165.46. Above about 300 users the bill is nearly a straight line, about \$0.186 per user a month. So the owner's bill grows in proportion to the number of users as long as galleries keep a fixed size. The free allowances are used up early (at 9, 14 and 14 users for writes, reads and deletes in a one-hour gallery); with a few users the bill is \$6 to \$7, nearly all fixed. Firestore reads, writes and deletes are the largest part, 81\% of the bill at both 900 and 9,000 users, and at 900 users the rest is backups and recovery 5\%, function compute 5\%, hosting 4\%, development use 2\% and translation 1\%, so Claude is under 2\% and is not what the owner should worry about.
+
+\begin{table}[!tb]
+\centering
+\begin{tabular}{@{}rrrrr@{}}
+\hline
+Users $N$ & $n=10$ & $n=30$ & $n=100$ & one gallery \\
+\hline
+30 & 8.82 & 10.44 & 10.44 & 10.44 \\
+300 & 39.46 & 55.66 & 112.36 & 274.36 \\
+1,000 & 129.92 & 184.74 & 372.92 & 2,802.92 \\
+3,000 & 399.07 & 561.07 & 1,128.07 & 24,618.07 \\
+10,000 & 1,313.53 & 1,854.35 & 3,743.53 & 271,043.53 \\
+30,000 & 3,956.52 & 5,576.52 & 11,246.52 & 2,433,146.52 \\
+\hline
+\end{tabular}
+\caption{Baseline bill by number of users $N$ and gallery size $n$.}
+\label{tab:bill}
+\end{table}
+
+\textbf{Question 2.} For 900 users the bill is \$117 with galleries of 10, \$165 with 30, \$336 with 100, \$822 with 300 and \$2,280 when everyone shares one gallery (Table~\ref{tab:bill}). Reads per user grow like $n-1$, so the bill is linear in $N$ for fixed $n$ and grows like $N^2$ with one shared gallery.
+
+\textbf{Question 3.} For 900 users in galleries of 30, the expected bill is \$162.49, \$164.24, \$164.63, \$164.72 and \$164.75 with a cap of 0, 1, 2, 3 and 5 chunks, so the cap changes it by about \$2.26. The cap matters for the worst case, because one account translating the maximum every day adds at most \$0.087 a month, so 900 such accounts would add \$78.5, and keeping that within \$10 needs $q\le0.64$ chunks. As an example, the owner said about \$200 a month, which the baseline bill reaches at 1,084 users with galleries of 30, 1,537 with galleries of 10, 521 with galleries of 100 and 253 with one shared gallery.
+
+\textbf{Question 4.} When each input moves by $\pm20\%$, the simulated mean (base \$164.75) changes most for how often galleries are active ($p$, about $\pm\$32$) and the saves and writes per hour ($S$, $w_h$, about $\pm\$14$ and $\pm\$12$). Function time and calls move it by about \$2.5, storage and downloads by about \$1.6, and the other inputs by under \$1. Together these give a range of roughly \$130 to \$200 around \$165 at 900 users; Claude, function time and storage move it by under \$3.
+
+\subsection{Are the results reasonable, and how did we check?}
+
+We checked the model in three ways. \emph{By hand}, the code gives \$0.1153 and \$0.2656 for a gallery of 30 working one and two hours and the thresholds 9, 14, 14, matching our calculation, and a user active 1.5 hours costs about \$0.15 in Firestore over 20 days, against the model's $\$134.57/900=\$0.149$. \emph{Simulation against baseline}, the two agree to within 2\% from 120 users up (\$24.62 against \$25.00 at 120), as they should when the allowances are far exceeded. \emph{Against the code and vendors}, the 720 presence writes per hour, the read form $n\,S\,(n-1)\,H$ and the 10,000-character cap come from Wordplay's source, and every price from the vendor's page.
+
+\textbf{Baseline for comparison.} Scaling up a visible bill is the simplest method. A gallery of 30 costs \$10.44, or \$0.348 per user, which would give \$313 at 900 users and \$3,133 at 9,000. The model gives \$165 and \$1,669, about half, because \$6.14 of the \$10.44 is fixed. It also ignores gallery size, which changes the bill up to 20 times (Table~\ref{tab:bill}).
+
+\textbf{What we could not check.} We have no real bill or usage log, so the level of the bill is not validated against reality. The model is more likely to overstate than understate reads, so the range in Question 4 is the honest statement of the result.
+
+\section{Improvements}
+
+\textbf{A second set of results with galleries of different sizes.} We assumed all galleries have the same size, but the code takes a list of sizes, so we can test this. Once the allowances are used up, the Firestore bill depends on the sizes only through $\sum_i n_i(n_i-1)$, the number of ordered reading pairs. Splitting 900 users into 45 galleries of 10 and 9 of 50 gives $\sum_i n_i(n_i-1)=26{,}100$, the same as 30 galleries of 30, and the same bill of \$165.46. But 300 users each in galleries of 10, 30 and 100 gives 41,100 and \$205.96, 24\% more with the same average gallery size. So one large gallery matters more than the average.
+
+\textbf{Further improvements}, with how hard each would be, are these.
+\begin{itemize}
+\item \emph{Replace the activity assumptions with real logs (30 days of reads, writes and active users from the Firebase console).} Easy, since only $p$, $S$, $w_h$, $d_h$ change, and the most useful, since they move the bill by tens of dollars.
+\item \emph{Recompute the Opus price from token counts, read the backup retention from the Firestore settings, and add the three omitted read terms.} Easy to moderate, and it removes two assumptions.
+\end{itemize}
+
+\section{Conclusions}
+
+We wrote the monthly bill of Wordplay as a function $C(N,n)$ of the number of users $N$ and the gallery size $n$, from the vendors' prices, the Wordplay source code and a small set of activity assumptions. We solved it with a baseline, a Monte Carlo simulation (needed because the free allowances make the bill convex) and a bisection search for the daily cap, and checked it by hand, against the code and against the vendors' pages.
+
+We found that the bill is nearly linear in the number of users, about \$0.186 per user a month with galleries of 30 (\$165 for 900 users, \$1,669 for 9,000), that Firestore reads, writes and deletes are 81\% of it, and that gallery size is the main thing that changes it, since reads grow with $n-1$ per user and one large gallery costs far more than many small ones. The translation cap limits the worst case to \$0.087 per account but hardly changes the average bill. At the owner's rough \$200 a month, galleries of 30 support about 1,000 users. The best lever on the bill is to limit how many other users' projects each browser listens to, and the two Claude Opus review functions and the web-page fetch function have no per-account limit. The largest uncertainty is user activity, which real usage logs would settle.
+
+\section*{Acknowledgments}
+
+We thank Prof.\ Amy Ko for answering our questions about Wordplay, and our instructor Prof.\ Billey for guidance and suggestions.
+
+
+\end{document}

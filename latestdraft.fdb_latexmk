@@ -1,7 +1,8 @@
 # Fdb version 4
-["pdflatex"] 1797106762.68368 "latestdraft.tex" "latestdraft.pdf" "latestdraft" 1797106762.86245 0
+["pdflatex"] 1797108007.88124 "latestdraft.tex" "latestdraft.pdf" "latestdraft" 1797108008.05726 0
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/jknappen/ec/tcrm0900.tfm" 1136768653 1536 c4f439db76ef96a9c53bc437f35ffe20 ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/jknappen/ec/tcrm1000.tfm" 1136768653 1536 e07581a4bb3136ece9eeb4c3ffab8233 ""
+  "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/jknappen/ec/tcti1000.tfm" 1136768653 2048 3777f70f4372b17e2d3fda2b5684af05 ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex7.tfm" 1246382020 1004 54797486969f23fa377b128694d548df ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/public/amsfonts/cmextra/cmex9.tfm" 1246382020 996 a18840b13b499c08ac2de96a99eda4bc ""
   "/Users/issychen/Library/TinyTeX/texmf-dist/fonts/tfm/public/cm/cmbx10.tfm" 1136768653 1328 c834bbb027764024c09d3d2bf908b5f0 ""
@@ -67,13 +68,14 @@
   "/Users/issychen/Library/TinyTeX/texmf-var/fonts/map/pdftex/updmap/pdftex.map" 1794883887 92939 e4cc196bdfe1904afd997d2b39aaab32 ""
   "/Users/issychen/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/tcrm0900.600pk" 1796750002.49727 10448 dd8aa9c3443c6b23d5282f8e61124603 ""
   "/Users/issychen/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/tcrm1000.600pk" 1794884288.91187 11524 8be50a9207d23cb1c062641768c4f65a ""
+  "/Users/issychen/Library/TinyTeX/texmf-var/fonts/pk/ljfour/jknappen/ec/tcti1000.600pk" 1797107746.05562 14040 1ad350ee96e7c9ca7c996e6d49062a74 ""
   "/Users/issychen/Library/TinyTeX/texmf-var/web2c/pdftex/pdflatex.fmt" 1794872830 2263075 cb678531134fc9187f162a28ff753aa4 ""
   "/Users/issychen/Library/TinyTeX/texmf.cnf" 1792553098 637 edd806fb06a89761a6034e1968af9017 ""
   "figures/gallery-games.png" 1797051206.80485 139050 e5e0ba679f1914eabfcbd2faca06e388 ""
   "figures/project.png" 1797051206.81477 240740 792d8eec37fc97741ffe1fa113ae09f8 ""
   "figures/translate.png" 1797051206.81712 86900 331f21c9eb75abb8074fb6680e058340 ""
-  "latestdraft.aux" 1797106762.81551 5089 07c799fe81a467299cf8e8309f79af8b "pdflatex"
-  "latestdraft.tex" 1797106762.56221 37199 e92104704578ca3bd0eb6f1052ac1bbc ""
+  "latestdraft.aux" 1797108008.01605 5905 8b84e19c1445e34127dac4527b86d15b "pdflatex"
+  "latestdraft.tex" 1797108007.78889 44732 a41fcdb8f7027da75a61b25e2e3e9dca ""
   (generated)
   "latestdraft.aux"
   "latestdraft.fls"

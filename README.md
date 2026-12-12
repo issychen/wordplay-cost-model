@@ -4,6 +4,19 @@ A mathematical model of what it costs to keep [Wordplay](https://wordplay.dev), 
 
 **Paper:** [`latestdraft.pdf`](latestdraft.pdf) (source: [`latestdraft.tex`](latestdraft.tex)), by Issy Chen and Siran Luo, Math 381, University of Washington, December 2026.
 
+## The paper in brief
+
+The paper (13 pages) asks four questions and answers each with one tool:
+
+| Question | Short answer | Tool |
+|---|---|---|
+| 1. What does Wordplay cost per month as users grow? | About $0.19 per user, mostly database reads, writes and deletes | Baseline month |
+| 2. How does the way users are grouped change it? | Grouping matters more than how many users there are | Baseline for different gallery sizes |
+| 3. How large a daily translation cap fits a budget? | A cap hardly changes the average bill but limits the worst case | Monte Carlo + bisection |
+| 4. How wrong could the answer be? | How often classes meet is the biggest unknown (±$32 of $165) | ±20% sensitivity analysis |
+
+Sections: Background, Simplifications, Mathematical model (inputs, usage, cost terms, the cost function), Solution (Steps 1–4, with Algorithm 1 for the simulation), Results (with tables for the bill, the cap and sensitivity), Improvements (uneven gallery sizes, users not in a class), Conclusions, AI statement and References.
+
 ## Main findings
 
 - With 900 users in class galleries of 30, the bill is about **$165 a month**. At 9,000 users it's about **$1,669**, roughly **$0.19 per user**.
@@ -11,6 +24,7 @@ A mathematical model of what it costs to keep [Wordplay](https://wordplay.dev), 
 - **Gallery size drives the cost.** Each save is read by the other *n* − 1 members of a gallery, so reads grow with *n*(*n* − 1). The same 900 users cost $117 a month in galleries of 10 and $2,280 in one shared gallery.
 - With a **$200 a month** budget, galleries of 30 support about 1,085 users, and one shared gallery supports 253.
 - A daily translation cap of 5 chunks per user keeps the worst case under **$0.09 per account a month**.
+- **Users not in a class** (signed in, working alone) add only about **$0.03 a month** each, because nobody else reads their work.
 
 ## The model
 

@@ -3,6 +3,7 @@
 \usepackage{algorithm}
 \usepackage{algpseudocode}
 \usepackage{longtable}
+\usepackage{url}
 \usepackage[margin=1in]{geometry}
 
 \title{The Cost of Wordplay: an Educational Programming Platform}
@@ -23,7 +24,7 @@ Wordplay is a free educational programming platform, so its owner pays the month
 
 \subsection{Background}
 
-Wordplay is an open-source programming language and learning platform built with educational justice in mind, for students, children, families, teachers and the general public. Prof.\ Amy Ko and her research team at the University of Washington build and run it, and want it to stay free. Because this is intended to stay free for the public, the owner pays the bill. The cost of running \texttt{wordplay.dev} grows in proportion to the amount of user interactivity the site hosts, a bill that grows too costly would force the team to limit or close the service. A formula that predicts the bill from the number of users lets them plan, and show which part of the system to control first.
+Wordplay is an open-source programming language and learning platform built with educational justice in mind, for students, children, families, teachers and the general public. Prof.\ Amy Ko and her research team at the University of Washington build and run it, and want it to stay free. Ko et al.\ argue that a justice-centered educational programming language must be \emph{obtainable}, usable regardless of a learner's financial means, and \emph{enduring}, sustained for as long as its community needs it, which includes the funding to keep it running~\cite{ko2026justice}. Keeping Wordplay free depends on both, and both depend on what it costs to run. Because this is intended to stay free for the public, the owner pays the bill. The cost of running \texttt{wordplay.dev} grows in proportion to the amount of user interactivity the site hosts, a bill that grows too costly would force the team to limit or close the service. A formula that predicts the bill from the number of users lets them plan, and show which part of the system to control first.
 
 Wordplay runs at \texttt{wordplay.dev}, where students write short programs that make animated, interactive text. Visiting the site loads the app into the web browser, and everything a student makes is a \emph{project}. A project opens as panels on one screen (Figure~\ref{fig:project}). On one side is the \emph{editor}, where the student has the option to type the code such as \texttt{Phrase('hi')}, which shows the word ``hi'', or arrange the code using coding blocks. On the other side is the \emph{stage}, which shows what the program makes and updates as the student types. A panel between them explains each piece of code, and any mistake, in plain language. Programs can respond to clicks, keys, the pointer, the passing of time and a microphone, and code and text can be written in many human languages. Without an account, a project is kept only in that browser, and running it costs the owner nothing because it runs on the student's own computer.
 
@@ -315,5 +316,15 @@ We found that the bill is nearly linear in the number of users, about \$0.186 pe
 
 We thank Prof.\ Amy Ko for answering our questions about Wordplay, and our instructor Prof.\ Billey for guidance and suggestions.
 
+
+\begin{thebibliography}{9}
+
+\bibitem{ko2026justice}
+Amy J.\ Ko, R.\ Benjamin Shapiro, Jayne Everson, and F.\ Megumi Kivuva. 2026.
+Justice-Centered Educational Programming Language Design.
+\emph{ACM Transactions on Computing Education} 26, 4, Article 68 (June 2026), 31 pages.
+\url{https://doi.org/10.1145/3811022}
+
+\end{thebibliography}
 
 \end{document}

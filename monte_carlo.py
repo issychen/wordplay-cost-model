@@ -29,6 +29,8 @@ import matplotlib.pyplot as plt
 
 
 # Inputs(Money in US dollars, a month is 30 days)
+# Change this according to the scenario you want to simulate. 
+# The default values are from the paper.
 
 @dataclass(frozen=True)
 class Inputs:
